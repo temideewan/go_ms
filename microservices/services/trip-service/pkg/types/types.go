@@ -31,3 +31,15 @@ func (o *OSRMApiResponse) ToProto() *pb.Route {
 		Duration: route.Duration,
 	}
 }
+
+type PricingConfig struct {
+	PricePerUniteOfDistance float64
+	PricingPerMinute        float64
+}
+
+func DefaultPricingConfig() *PricingConfig {
+	return &PricingConfig{
+		PricePerUniteOfDistance: 1.5,
+		PricingPerMinute:        0.25,
+	}
+}

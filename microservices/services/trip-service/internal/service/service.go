@@ -83,3 +83,57 @@ func (s *service) GetRoute(ctx context.Context, pickup, destination *types.Coord
 
 	return &routesResp, nil
 }
+
+func (s *service) EstimatePackagesPriceWithRoute(route *tripType.OSRMApiResponse) []*domain.RideFareModel {
+	baseFares := getBaseFares()
+	estimatedFares := make([]*domain.RideFareModel, len(baseFares))
+
+	for i, f := range baseFares {
+		estimatedFares[i] = estimatedFareRoute(f, route)
+	}
+	return estimatedFares
+}
+func (s *service) GenerateTripFares(ctx context.Context, rideFares []*domain.RideFareModel, UserID string) ([]*domain.RideFareModel, error) {
+	fares := make([]*domain.RideFareModel, len(rideFares))
+
+}
+
+func getBaseFares() []*domain.RideFareModel {
+	return []*domain.RideFareModel{
+		{
+			PackageSlug:       "suv",
+			TotalPriceInCents: 200,
+		},
+		{
+			PackageSlug:       "sedan",
+			TotalPriceInCents: 350,
+		},
+		{
+			PackageSlug:       "van",
+			TotalPriceInCents: 400,
+		},
+		{
+			PackageSlug:       "luxury",
+			TotalPriceInCents: 1000,
+		},
+	}
+}
+
+func estimatedFareRoute(f *domain.RideFareModel, route *tripType.OSRMApiResponse) *domain.RideFareModel {
+	pricingCfg := tripType.DefaultPricingConfig()
+	carPackagePrice := f.TotalPriceInCents
+
+	distanceKm := route.Routes[0].Distance
+	durationInMinutes := route.Routes[0].Duration
+	// distance
+	distanceFare := distanceKm * pricingCfg.PricePerUniteOfDistance
+	// time
+	timeFare := durationInMinutes * pricingCfg.PricingPerMinute
+	// car price
+	totalPrice := carPackagePrice + distanceFare + timeFare
+
+	return &domain.RideFareModel{
+		TotalPriceInCents: totalPrice,
+		PackageSlug:       f.PackageSlug,
+	}
+}
